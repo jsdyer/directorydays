@@ -1,0 +1,14 @@
+{
+  "default": "Computers",
+  "pins": {
+    "All topics": "",
+    "Computers": "Computers",
+    "Video games": "Games/Video_Games",
+    "Web directories": "Computers/Internet/Searching/Directories",
+    "Canada": "Regional/North_America/Canada",
+    "Vancouver": "Regional/North_America/Canada/British_Columbia/Localities/Vancouver",
+    "Halifax": "Regional/North_America/Canada/Nova_Scotia/Localities/Halifax"
+  },
+  "examples": ["angelfire.com","winamp.com","tucows.com","geocities.com","newgrounds.com"],
+  "pageSize": 8
+}
