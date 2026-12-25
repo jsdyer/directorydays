@@ -35,6 +35,18 @@ class BuildTests(unittest.TestCase):
         self.assertFalse((self.root / "dist/private.txt").exists())
         self.assertTrue((self.root / "dist/.nojekyll").exists())
 
+    def test_two_downloads_and_matching_edition(self):
+        build(self.root)
+        page = (self.root / "dist/index.html").read_text()
+        for name in ("directory", "localities"):
+            self.assertIn("https://coolcode.ca/directorydays/data/" + name + ".json", page)
+        path = self.root / "web/data/localities.json"
+        alternate = dict(json.loads(path.read_text()), date="2014-01-01")
+        path.write_text(json.dumps(alternate))
+        with self.assertRaisesRegex(ValueError, "same DMOZ edition"):
+            build(self.root)
+        self.assertEqual((self.root / "dist/index.html").read_text(), page)
+
     def test_reporting_is_scoped_to_initialized_coolcode_tools(self):
         for owner, slug, enabled in [
             ("jsdyer", "coolcode-tool-template", False),

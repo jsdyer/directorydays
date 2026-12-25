@@ -1,3 +1,4 @@
+import {mountPlaces} from './places.mjs'
 import {organize,matching,parent,short,clean,bucket,hostname,ratio,csvCell} from './model.mjs'
 const $=id=>document.getElementById(id), num=v=>v.toLocaleString('en-CA')
 function element(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
@@ -10,7 +11,7 @@ async function json(file){
 }
 function start([d,cfg]){
  const tree=organize(d.rows),{nodes,byPath}=tree,root=byPath.get('')
- let current,pinned,page=0,results,request=0
+ let current,pinned,page=0,results,request=0,showPlace
  const q=$('query'),pageSize=cfg.pageSize
  const label=n=>n.path?clean(n.path):'All topics'
  const valid=id=>/^\d+$/.test(id)&&nodes[id]?.links?nodes[id]:null
@@ -64,6 +65,7 @@ function start([d,cfg]){
  function render(){
   const n=current
   $('heading').textContent=n.label
+  showPlace?.(n.path)
   $('permalink').href=slug()
   for(const btn of $('pins').children)btn.setAttribute('aria-pressed',String(+btn.dataset.id===n.id))
   $('trail').replaceChildren()
@@ -103,10 +105,16 @@ function start([d,cfg]){
  $('csv').onclick=()=>{
   const entries=[...new Set([current,...(pinned?[pinned]:[]),...results])]
   const data=[['branch','topics','listings','listings_on_ranked_hosts','hosts','ranked_hosts','com','org','net','ca','other'],...entries.map(n=>[label(n),n.topics,n.links,n.linked,n.hosts,n.ranked,...n.suffix])]
-  const link=element('a','');link.href=URL.createObjectURL(new Blob([data.map(row=>row.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))
-  link.download='directory-days-'+d.date+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+  download(data,'directory-days-'+d.date+'.csv')
  }
- function hostButton(host){return button(host,()=>{$('host').value=host;lookup()})}
+ function download(data,filename){
+  const link=element('a','');link.href=URL.createObjectURL(new Blob([data.map(row=>row.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))
+  link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+ }
+ function hostButton(host){return button(host,()=>{
+  $('host').value=host;lookup()
+  $('host').focus({preventScroll:true});$('find').scrollIntoView({block:'start'})
+ })}
  async function lookup(){
   const ticket=++request,host=hostname($('host').value),answer=$('answer')
   answer.replaceChildren()
@@ -142,5 +150,14 @@ function start([d,cfg]){
   pinned=valid(p.get('compare'));pick(valid(p.get('branch'))||byPath.get(cfg.default))
  }
  window.addEventListener('hashchange',hash);hash()
+ json('localities').then(data=>{
+  if(data.date!==d.date)throw Error('Different locality edition')
+  showPlace=mountPlaces(data,cfg.places,tree,pick,{$,num,button,element,percent,download,hostButton})
+  showPlace(current.path)
+ }).catch(e=>{
+  $('placeContent').hidden=true
+  $('placeIntro').textContent='Canadian place data could not open. Reload to try again.'
+  console.error(e)
+ })
 }
 Promise.all(['directory','guide'].map(json)).then(start).catch(e=>{$('heading').textContent='Unable to open directory';$('error').textContent='Reload to try again.';console.error(e)})

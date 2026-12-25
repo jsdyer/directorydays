@@ -102,7 +102,8 @@ def render_page(page, tool, asset_prefix, dates=None):
             "temporalCoverage": dates[0] + "/" + dates[-1],
             "isBasedOn": "https://archive.org/details/dmoz-rdf-20150327",
             "distribution": [{"@type": "DataDownload", "encodingFormat": "application/json",
-                              "contentUrl": url + "data/directory.json"}]
+                              "contentUrl": url + "data/" + name + ".json"}
+                             for name in ("directory", "localities")]
         }
         return add_search_metadata(page, tool, category="EducationalApplication", datasets=[dataset])
     return add_search_metadata(page, tool)
@@ -127,7 +128,11 @@ def build(root=ROOT):
         if common and marker not in page:
             raise ValueError("Add the common-use-links marker to the main page")
         page = page.replace(marker, f'<nav aria-label="Common uses">{links}</nav>' if common else "")
-        dates = ["2015-03-22","2026-12-23"]
+        directory_data = json.loads((stage / "data/directory.json").read_text(encoding="utf-8"))
+        locality_data = json.loads((stage / "data/localities.json").read_text(encoding="utf-8"))
+        if directory_data["date"] != locality_data["date"]:
+            raise ValueError("Branch and locality counts must use the same DMOZ edition")
+        dates = [directory_data["date"], directory_data["rankDate"]]
         index.write_text(render_page(page, tool, "./", dates), encoding="utf-8")
         for entry in common:
             directory = stage / entry["slug"]
